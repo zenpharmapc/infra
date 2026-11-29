@@ -1,3 +1,4 @@
+
 # ─── GitHub Actions OIDC Federation ─────────────────────────────────────────
 #
 # Allows GitHub Actions workflows in your repos to assume an IAM role
@@ -17,7 +18,7 @@ resource "aws_iam_openid_connect_provider" "github_actions" {
 
   thumbprint_list = [
     "6938fd4d98bab03faadb97b34396831e3780aea1",
-    "1c58a3a8518e8759bf075b76b750d4f2df264fcd",
+    "1c58a3a8518e8759bf075b76b750d4f2df264fcd1",
   ]
 
   tags = {
@@ -25,6 +26,9 @@ resource "aws_iam_openid_connect_provider" "github_actions" {
     Project = var.project
   }
 }
+
+# ─── GitHub Actions IAM Role Trust Policy ────────────────────────────────────
+
 
 data "aws_iam_policy_document" "github_actions_assume_role" {
   statement {
@@ -45,19 +49,21 @@ data "aws_iam_policy_document" "github_actions_assume_role" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
+
       values = [
-        "repo:${var.github_org}/frontend:ref:refs/heads/main",
-        "repo:${var.github_org}/frontend:ref:refs/heads/develop",
-        "repo:${var.github_org}/backend:ref:refs/heads/main",
-        "repo:${var.github_org}/backend:ref:refs/heads/develop",
+        "repo:${var.github_org}@359545331/frontend@1466590120:ref:refs/heads/main",
+        "repo:${var.github_org}@359545331/frontend@1466590120:ref:refs/heads/develop",
       ]
     }
   }
 }
 
-#pharma-dev-github-actions-role
 
-resource "aws_iam_role" "github_actions_ci" {    
+# ─── IAM Role ───────────────────────────────────────────────────────────────
+
+# pharma-dev-github-actions-role
+
+resource "aws_iam_role" "github_actions_ci" {
   name                 = "${var.project}-${var.env}-github-actions-role"
   assume_role_policy   = data.aws_iam_policy_document.github_actions_assume_role.json
   max_session_duration = 3600
@@ -68,6 +74,8 @@ resource "aws_iam_role" "github_actions_ci" {
     Project = var.project
   }
 }
+
+# ─── IAM Policy: ECR Push + EKS Read ─────────────────────────────────────────
 
 resource "aws_iam_policy" "github_actions_ci_policy" {
   name        = "${var.project}-${var.env}-github-actions-policy"
@@ -111,6 +119,8 @@ resource "aws_iam_policy" "github_actions_ci_policy" {
     ]
   })
 }
+
+# ─── Attach IAM Policy to GitHub Actions Role ────────────────────────────────
 
 resource "aws_iam_role_policy_attachment" "github_actions_ci_policy_attachment" {
   role       = aws_iam_role.github_actions_ci.name
